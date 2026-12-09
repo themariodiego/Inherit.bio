@@ -1,3 +1,18 @@
+## 2026-12-09 — D-149: embryo uploader draft consent withdrawal records explicit reason `upload-consent-withdrawn`
+
+One guarded migration, `20261209110000_embryo_withdrawal_draft_purge_reason.sql`, stacked on `20261209100000` (Release 5).
+
+**What changed.**
+- Adds postgres-only `private.queue_cancelled_draft_purge_v1(text,uuid,timestamptz,bigint,text)` (`f68b920c…`) accepting `'upload-consent-withdrawn'` for `co_parent` cohort drafts and `'invitation-refused'` for both draft kinds; `private.queue_refused_invitation_draft_v1` stays untouched (`54ab785f…`).
+- Patches six bodies in place under `pg_catalog` md5/ACL guards: `private.assert_refused_draft_v1` (`2a3140aa…` → `1eb859be…`, admitting `'upload-consent-withdrawn'` on `embryo.cohort-draft-30d` only), `public.claim_refused_invitation_draft_purge_v1` (`3df31cde…` → `726cdf9c…`), `public.fail_refused_invitation_draft_purge_v1` (`b3653630…` → `fc4686df…`), `public.run_due_embryo_retention_phases_v1` (`adb3bb0b…` → `b27f1d5d…`), `private.assert_evidence_attachment_current_v1` (`66a206a6…` → `ebd390d1…`), and `public.withdraw_embryo_uploader_consent_v1` (`ce28faa2…` → `8e4b3ccd…`).
+
+**Changed test.**
+- `supabase/tests/refused_cleanup_owner_authority.sql`: updates the exact `md5(p.prosrc)` body pins for `public.claim_refused_invitation_draft_purge_v1(text)` (`eb80f842…` → `729b5440…`) and `public.fail_refused_invitation_draft_purge_v1(uuid,text)` (`6ff72ac5…` → `23359429…`). No privilege, role, or negative assertion changed.
+
+**New tests.**
+- `supabase/tests/embryo_withdrawal_draft_purge_reason.sql` (pgTAP, 34 tests, rolled back).
+- `scripts/embryo-withdrawal-draft-purge-reason-migration.test.ts` (Vitest, 4 tests).
+
 ## 2026-12-09 — D-150: account deletion retires segmented exports for disposal and disposal readers cover purged accounts and purged/transferred subjects
 
 One guarded migration, `20261209100000_account_deletion_retires_exports.sql`, stacked on PR #326 (`049c4b0`).
