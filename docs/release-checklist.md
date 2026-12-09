@@ -170,9 +170,9 @@ The reserved `20260930240000_future_person_document_keys.sql` migration requires
 
 The named-reviewer PDF display requires the generated `public/review-document-assets/6.3.289` directory from the same pinned build. The build and development commands prepare it before starting Next. Hosted browser partitions must carry that directory with the build or run `pnpm exec tsx scripts/prepare-review-pdf-assets.mts` after the frozen dependency install. These files contain library code, fonts and manifests only; document bytes remain in the browser's memory. Missing or mismatched support assets fail closed and cannot enable the human read checkbox. Full app browser execution remains required before release.
 
-### Guarded production releases outstanding · 19 November 2026
+### Guarded production releases outstanding · 9 December 2026
 
-Three guarded releases are outstanding, and they run in this order. `main`
+Five guarded releases are outstanding, and they run in this order. `main`
 deploys to production, so a branch whose code needs a release merges straight
 after that release reads back EQUAL, never before. Each release runs on the
 owner's go, given by one clickable question after the read-only pre-checks and
@@ -228,16 +228,22 @@ owner revokes afterwards. Each commits its evidence under its kit's
    fingerprint unchanged. Batch 2 breaks the deployed code's Path A confirmation
    until the merge is deployed, so the merge follows batch 2 at once; merging
    before batch 2 would refuse every request on the 38 CSRF-bound routes.
-4. **One further migration, written and tested locally on 19 November, with
-   no kit yet**: `20261119110000_dropped_bucket_literals_and_guard.sql`. It
-   removes the two dropped buckets from three bucket CHECKs and makes three
-   invitation guards refuse a NULL jurisdiction flag (D-130, D-140). It runs
-   only after release 3 reads back EQUAL, and it needs its own kit, rehearsal,
-   token and go. Its read-only pre-check query, locks and ordering are in
-   `docs/evidence/release-4-notes-20261119.md`. **It changes which commit
-   merges after release 3:** release 3's kit pins the migrations tree
-   `be49d283`, and this file changes that tree, so the head merged after
-   release 3 must be a commit that still carries `be49d283`; the last one on
-   the follow-up branch is `6252566a`. More migrations are expected to join
-   this fourth release (the remaining CSRF routes, D-139, D-141), so its kit
-   is best built once they exist.
+4. **Release 4: 21 migrations, kit built and rehearsed locally, not run**:
+   `20261119110000_dropped_bucket_literals_and_guard` to
+   `20261122200000_reviewed_document_person_appeal`. Kit:
+   `docs/evidence/followup-3-production-apply-20261122/`, four batches (#1-#2, #3-#7,
+   #8, #9-#21) that end at 305 rows, rehearsed against release 3's post-state with
+   production's drift, which it reproduces byte for byte. Every migration applied there
+   in order, every batch read back EQUAL, and the negative cases refused with nothing
+   written. The kit pins the migrations tree `d43b12a8` (`fe8c69d1`); the head that
+   merges after it must carry it, and the head that merges after release 3 must still
+   carry `be49d283` (the last such commit on the branch is `6252566a`). It runs only
+   after releases 1-3 are applied, merged and deployed with release 3's fingerprint
+   unchanged. No batch breaks release 3's deployed code; the merge follows batch 4.
+5. **Release 5: 2 migrations, written and tested locally on 9 December, with
+   no kit yet**: `20261209100000_account_deletion_retires_exports.sql` (D-150)
+   and `20261209110000_embryo_withdrawal_draft_purge_reason.sql` (D-149). Both
+   applied cleanly in a fresh local 304-migration reset and passed their pgTAP
+   and Vitest suites. Read-only pre-check queries, locks and ordering are in
+   `docs/evidence/release-5-notes-20261209.md`. Runs only after release 4 reads
+   back EQUAL and its branch is merged and deployed.
