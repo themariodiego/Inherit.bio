@@ -1,3 +1,16 @@
+## 2026-12-10 — CI: the us-east-1 regional mirror observed on runner image 20261129.29.1 is admitted
+
+Hosted run 48486265674 (`c47401dd`, a documentation-only commit) held every job that runs the APT admission step: `ci_apt_mirror_priority.py` refused with `Unsupported stock mirror URI, priority or format`. Its refusal report showed image `ubuntu24/20261129.29.1` carrying the us-east-2 state's three rows with `http://us-east-1.ec2.archive.ubuntu.com/ubuntu/` at priority 1 (152 bytes, SHA-256 `a2bb2df2…c460cd`).
+
+**Change.** `STATES` gains exactly that file, with its one approved result (the same three priority tokens changed as for the other two states: HTTPS archive first, HTTPS security second, the plain HTTP regional mirror last) and the same two paragraph-2 routes admitted with the us-east-2 mirror. Nothing is admitted by pattern; any other sources shape is still refused and reported.
+
+**Changed assertions (old, new, why).**
+- `test_admitted_states_are_closed_data_changing_only_three_priority_tokens`: the closed list of states goes from two to three, and the new state's routes equal the us-east-2 one's; a new assertion pins the admitted file to the runner's reported length and SHA-256. Why: the state was observed.
+- `test_every_one_byte_variant_of_an_admitted_mirror_is_refused`: the admitted set includes the two new files, so every one-byte variant of them is refused too.
+- `test_main_refusal…` variant list: `EC2_STOCK.replace(b'us-east-2', b'us-east-1')` (refused while unobserved) → `EC2_STOCK.replace(b'us-east-2', b'us-west-2')`. Why: us-east-1 is now observed and admitted; an unobserved region must still be refused, which the new variant checks.
+
+**Run.** `python3 -m pytest scripts/test_ci_apt_mirror_priority.py`: 67 passed, 668 subtests.
+
 ## 2026-11-22 — D-166, the public appeal: the person's objection resolves to a reviewed-document record after its document's retention ends
 
 One guarded migration, `20261122200000_reviewed_document_person_appeal.sql`. It is not hosted and not applied to the shared local database: every run applied it inside a rolled-back transaction, on top of `20261122190000`, which the coordinator applied forward. No application code or wording changes. Test mode only: both Path B flows need the test jurisdiction. Work on top of `8c6b9878`, uncommitted.

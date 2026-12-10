@@ -26,11 +26,18 @@ PRIORITIZED = ''.join(f'{uri}\tpriority:{n}\n' for uri, n in zip(URIS, (3, 1, 2)
 EC2_URIS = ('http://us-east-2.ec2.archive.ubuntu.com/ubuntu/',) + URIS[1:]
 EC2_STOCK = ''.join(f'{uri}\tpriority:{n}\n' for n, uri in enumerate(EC2_URIS, 1)).encode()
 EC2_PRIORITIZED = ''.join(f'{uri}\tpriority:{n}\n' for uri, n in zip(EC2_URIS, (3, 1, 2))).encode()
+# Observed byte for byte on image ubuntu24/20261129.29.1 (152 bytes, SHA-256 a2bb2df2...c460cd): the same rows with
+# the us-east-1 regional mirror in place of us-east-2.
+EAST1_URIS = ('http://us-east-1.ec2.archive.ubuntu.com/ubuntu/',) + URIS[1:]
+EAST1_STOCK = ''.join(f'{uri}\tpriority:{n}\n' for n, uri in enumerate(EAST1_URIS, 1)).encode()
+EAST1_PRIORITIZED = ''.join(f'{uri}\tpriority:{n}\n' for uri, n in zip(EAST1_URIS, (3, 1, 2))).encode()
 MIRROR_ROUTE = 'mirror+file:/etc/apt/apt-mirrors.txt'
 # Closed observed states: a stock mirror, its one approved result, and each exact paragraph-2 URIs observed with it.
 # The direct route was observed on 20261111.127.1, the mirror route with the regional mirror on 20261116.133.1.
+# The us-east-1 mirror takes the same two routes as the us-east-2 one; any other sources shape is refused and reported.
 STATES = ((STOCK, PRIORITIZED, (MIRROR_ROUTE,)),
-          (EC2_STOCK, EC2_PRIORITIZED, ('http://security.ubuntu.com/ubuntu', MIRROR_ROUTE)))
+          (EC2_STOCK, EC2_PRIORITIZED, ('http://security.ubuntu.com/ubuntu', MIRROR_ROUTE)),
+          (EAST1_STOCK, EAST1_PRIORITIZED, ('http://security.ubuntu.com/ubuntu', MIRROR_ROUTE)))
 NETWORK = (b'Acquire::Retries "1";\nAcquire::http::Timeout "15";\n'
            b'Acquire::https::Timeout "15";\nAPT::Update::Error-Mode "any";\n')
 BOUNDS = {'Acquire::Retries': '1', 'Acquire::http::Timeout': '15',
