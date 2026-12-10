@@ -170,74 +170,45 @@ The reserved `20260930240000_future_person_document_keys.sql` migration requires
 
 The named-reviewer PDF display requires the generated `public/review-document-assets/6.3.289` directory from the same pinned build. The build and development commands prepare it before starting Next. Hosted browser partitions must carry that directory with the build or run `pnpm exec tsx scripts/prepare-review-pdf-assets.mts` after the frozen dependency install. These files contain library code, fonts and manifests only; document bytes remain in the browser's memory. Missing or mismatched support assets fail closed and cannot enable the human read checkbox. Full app browser execution remains required before release.
 
-### Guarded production releases outstanding · 19 November 2026
+### Guarded production releases completed · 10 December 2026
 
-Three guarded releases are outstanding, and they run in this order. `main`
-deploys to production, so a branch whose code needs a release merges straight
-after that release reads back EQUAL, never before. Each release runs on the
-owner's go, given by one clickable question after the read-only pre-checks and
-before the dry run, with a new short-lived `SUPABASE_ACCESS_TOKEN` that the
-owner revokes afterwards. Each commits its evidence under its kit's
-`results/run-<UTC date>/`.
+All five guarded releases were applied in order on production (`zuvloczwgrayonqabnss`)
+on 9–10 December 2026 UTC, each on explicit owner Go after read-only pre-checks,
+with every batch reading back `EQUAL` and ending at ledger `307` / `20261209110000`.
+Evidence for each release is committed under its kit's `results/run-<UTC date>/`.
 
-1. **PR 324: 25 migrations**, `20261016120000_embryo_table_mapping_route.sql`
-   to `20261016221000_subject_transfer.sql`. Kit:
-   `docs/evidence/pr324-production-apply-20261022/`, rehearsed against the
-   migration tree of `538dcee6`. PR 324 merges straight after its fourth batch.
-2. **The follow-up: 7 migrations**, `20261022100000_neanderthal_ancestry_content`,
-   `20261022110000_read_called_input_provenance`,
-   `20261023100000_subject_export_joint_results`,
-   `20261023110000_export_completeness`,
-   `20261023120000_legal_audit_attribution_completeness`,
-   `20261023130000_legal_audit_attribution_remaining` and
+1. **Release 1 (PR 324, 25 migrations — applied 2026-12-10 UTC, merged `418a27fd`)**:
+   `20261016120000_embryo_table_mapping_route.sql` to
+   `20261016221000_subject_transfer.sql`. Kit:
+   `docs/evidence/pr324-production-apply-20261022/`, results in
+   `results/run-2026-12-09/`. Four batches applied (`EQUAL`), ledger `273` /
+   `20261016221000`; PR #324 merged to `main` (`418a27fd`) and deployed on Vercel.
+2. **Release 2 (7 migrations — applied 2026-12-10 UTC)**:
+   `20261022100000_neanderthal_ancestry_content` to
    `20261023140000_review_download_clock`. Kit:
-   `docs/evidence/followup-production-apply-20261023/`, rehearsed against the
-   migration tree of `77d04563`. It runs only after release 1 is complete and PR
-   324 is merged and deployed. Its step 4 also runs D-081's read-only
-   release-time check, `scripts/tools/d081-retirement-precheck.sql`, and its step
-   7 the four status-only checks of the retired routes. The follow-up branch now
-   carries four more migrations than that tree, so the kit's migration-tree
-   precondition fails until the two are reconciled. A merge after this release
-   and before release 3 must be of a commit carrying tree `259a56dd`; the last
-   such commit on the follow-up branch is `e81bd2be`. **Open point for the owner, not decided:**
-   merge a `259a56dd` commit after release 2 and the rest after release 3; or run
-   releases 2 and 3 back to back and merge once; or split release 3 at
-   `91b955a7` (`docs/evidence/followup-2-production-apply-20261119/guarded/README.md`,
-   "Open point for the owner").
-3. **Four later migrations, kit built and rehearsed locally, not run**:
-   `20261024110000_copilot_settings_delete_nonce`,
-   `20261024220000_session_csrf_tokens`,
-   `20261025200000_consent_revoke_provider_nonce` and
-   `20261025400000_path_a_account_accept_typed_name`. The owner placed the last
-   in the release after the follow-up (D-103, 23 October 2026, in
-   `docs/protocol/decisions.md`). Kit:
-   `docs/evidence/followup-2-production-apply-20261119/`, two batches (#1-#3,
-   #4) that end at 284 rows, rehearsed against release 2's post-state with
-   production's drift, which it reproduces byte for byte. Its first rehearsal
-   found that `20261025400000` refused there: it pinned the commented body of
-   `private.current_adult_subject_invitation_v1`, which production holds
-   comment-stripped (D-136). The guard now accepts exactly those two reviewed
-   bodies, and the kit was rehearsed again: both batches apply and read back
-   EQUAL. That change was an engineering decision, not an owner decision. The
-   owner accepted it later on 19 November 2026
-   (`docs/protocol/decisions.md`,
-   "2026-11-19 — D-136: the owner accepts the guard change"). The kit pins the migrations tree
-   `be49d283`, which the follow-up branch carries from the commit that fixed the
-   guard; the head that merges after it must carry it too. It runs only after release 2 is
-   complete and code carrying tree `259a56dd` is merged and deployed with its
-   fingerprint unchanged. Batch 2 breaks the deployed code's Path A confirmation
-   until the merge is deployed, so the merge follows batch 2 at once; merging
-   before batch 2 would refuse every request on the 38 CSRF-bound routes.
-4. **One further migration, written and tested locally on 19 November, with
-   no kit yet**: `20261119110000_dropped_bucket_literals_and_guard.sql`. It
-   removes the two dropped buckets from three bucket CHECKs and makes three
-   invitation guards refuse a NULL jurisdiction flag (D-130, D-140). It runs
-   only after release 3 reads back EQUAL, and it needs its own kit, rehearsal,
-   token and go. Its read-only pre-check query, locks and ordering are in
-   `docs/evidence/release-4-notes-20261119.md`. **It changes which commit
-   merges after release 3:** release 3's kit pins the migrations tree
-   `be49d283`, and this file changes that tree, so the head merged after
-   release 3 must be a commit that still carries `be49d283`; the last one on
-   the follow-up branch is `6252566a`. More migrations are expected to join
-   this fourth release (the remaining CSRF routes, D-139, D-141), so its kit
-   is best built once they exist.
+   `docs/evidence/followup-production-apply-20261023/`, results in
+   `results/run-2026-12-10/`. Under owner-approved back-to-back cadence for
+   Releases 2–4 before merging PR #326: `d081-retirement-precheck.sql` returned
+   `true`, both batches applied (`EQUAL`), ledger `280` / `20261023140000`, and
+   the four D-081 retired-route status checks passed (`404`, `200`, `404`, `404`).
+3. **Release 3 (4 migrations — applied 2026-12-10 UTC)**:
+   `20261024110000_copilot_settings_delete_nonce` to
+   `20261025400000_path_a_account_accept_typed_name`. Kit:
+   `docs/evidence/followup-2-production-apply-20261119/`, results in
+   `results/run-2026-12-10/`. Both batches applied (`EQUAL`), ledger `284` /
+   `20261025400000`.
+4. **Release 4 (21 migrations — applied 2026-12-10 UTC, PR 326 merged `f14b7899`)**:
+   `20261119110000_dropped_bucket_literals_and_guard` to
+   `20261122200000_reviewed_document_person_appeal`. Kit:
+   `docs/evidence/followup-3-production-apply-20261122/`, results in
+   `results/run-2026-12-10/`. All `87/87` function guards and `5/5` constraint
+   guards matched, all four batches applied (`EQUAL`), ledger `305` /
+   `20261122200000`; PR #326 merged to `main` (`f14b7899`) after 16/16 checks passed.
+5. **Release 5 (2 migrations — applied 2026-12-10 UTC, PR 327)**:
+   `20261209100000_account_deletion_retires_exports.sql` (D-150) and
+   `20261209110000_embryo_withdrawal_draft_purge_reason.sql` (D-149). Kit:
+   `docs/evidence/followup-4-production-apply-20261210/`, rehearsed locally
+   against an exact production mirror (`RESULT EQUAL`) and applied on
+   `zuvloczwgrayonqabnss` in one atomic batch (`17/17` guards, `1/1` constraint
+   guard, `3/3` `must_be_zero=0`), reading back `EQUAL` at ledger `307` /
+   `20261209110000`. Results in `results/run-2026-12-10/`.

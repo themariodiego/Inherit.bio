@@ -288,6 +288,7 @@ describe("what live means, read from the doors", () => {
       "private.export_archive_jobs set active_attempt=p_attempt_id",
       "public.generated_exports set status='building'",
       "public.generated_exports set status='failed',completed_at=null,expires_at=null",
+      "public.generated_exports set status='purged',account_id=null,requester_principal_id=null,completed_at=null,expires_at=null",
       "public.generated_exports set status='ready',completed_at=clock_timestamp(),expires_at=expires, "
         + "archive_sha256=ar.archive_sha256,manifest_sha256=ar.manifest_sha256,byte_count=ar.byte_count",
       "public.generated_exports set status='revoked'",

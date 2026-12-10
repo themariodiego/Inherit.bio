@@ -189,6 +189,19 @@ describe("permission columns", () => {
     expect(html).toContain('aria-label="Turn off Ancestry for Bo"');
     expect(html).not.toMatch(/text-(?:danger|forest|green|red)/);
   });
+
+  it("never renders an empty permission-locked paragraph when neither action nor reason is present (D-102)", () => {
+    const html = renderToStaticMarkup(
+      h(PermissionGrantRow, {
+        label: "Portrait",
+        consequence: permissions.PERMISSION_ROWS[4].consequence,
+        personName: "Bo",
+        state: "off",
+      }),
+    );
+    expect(html).not.toContain('data-slot="permission-control"');
+    expect(html).not.toContain('data-slot="permission-locked"');
+  });
 });
 
 describe("sharing actions", () => {
