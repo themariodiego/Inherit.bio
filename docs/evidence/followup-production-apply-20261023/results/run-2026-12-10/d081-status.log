@@ -1,0 +1,4 @@
+GET /withdraw/retired-synthetic-invitation-token expected 404 got 404
+GET /withdraw/request expected 200 got 200
+GET /withdraw/session expected 404 got 404
+HEAD /api/withdraw expected 404 got 404
