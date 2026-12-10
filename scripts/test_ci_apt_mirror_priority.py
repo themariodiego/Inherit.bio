@@ -989,17 +989,22 @@ class AdmissionTests(unittest.TestCase):
 
     def test_admitted_states_are_closed_data_changing_only_three_priority_tokens(self):
         from ci_apt_mirror_priority import (STATES, EC2_STOCK, EC2_PRIORITIZED, EAST1_STOCK, EAST1_PRIORITIZED,
-                                            MIRROR_ROUTE, mirror_state)
+                                            WEST2_STOCK, WEST2_PRIORITIZED, MIRROR_ROUTE, mirror_state)
         self.assertEqual([state[:2] for state in STATES],
-                         [(STOCK, PRIORITIZED), (EC2_STOCK, EC2_PRIORITIZED), (EAST1_STOCK, EAST1_PRIORITIZED)])
+                         [(STOCK, PRIORITIZED), (EC2_STOCK, EC2_PRIORITIZED), (EAST1_STOCK, EAST1_PRIORITIZED),
+                          (WEST2_STOCK, WEST2_PRIORITIZED)])
         self.assertEqual(EC2_PRIORITIZED, EC2_PRIORITIZED_BYTES)
         self.assertEqual(EAST1_PRIORITIZED, EAST1_PRIORITIZED_BYTES)
         # The us-east-1 file exactly as the hosted runner on image 20261129.29.1 reported it.
         import hashlib
         self.assertEqual((len(EAST1_STOCK), hashlib.sha256(EAST1_STOCK).hexdigest()),
                          (152, 'a2bb2df22268b8c38a7f8654324d15a598d4e20fac9f3ee733b68cae85c460cd'))
+        self.assertEqual((len(WEST2_STOCK), hashlib.sha256(WEST2_STOCK).hexdigest()),
+                         (152, '1d37d869d0c853abf8b235c1935fa2ad67b208485f11c4ac5e7b8a04acc51146'))
+        self.assertEqual(WEST2_PRIORITIZED, EAST1_PRIORITIZED_BYTES.replace(b'us-east-1', b'us-west-2'))
         self.assertEqual([state[2] for state in STATES],
                          [(MIRROR_ROUTE,), ('http://security.ubuntu.com/ubuntu', MIRROR_ROUTE),
+                          ('http://security.ubuntu.com/ubuntu', MIRROR_ROUTE),
                           ('http://security.ubuntu.com/ubuntu', MIRROR_ROUTE)])
         self.assertEqual(MIRROR_ROUTE, 'mirror+file:/etc/apt/apt-mirrors.txt')
         for stock, approved, _ in STATES:
@@ -1034,8 +1039,10 @@ class AdmissionTests(unittest.TestCase):
                 admit_priority_state(mirror, strict)
 
     def test_every_one_byte_variant_of_an_admitted_mirror_is_refused(self):
-        from ci_apt_mirror_priority import EC2_STOCK, EC2_PRIORITIZED, EAST1_STOCK, EAST1_PRIORITIZED
-        admitted = {STOCK, PRIORITIZED, EC2_STOCK, EC2_PRIORITIZED, EAST1_STOCK, EAST1_PRIORITIZED}
+        from ci_apt_mirror_priority import (EC2_STOCK, EC2_PRIORITIZED, EAST1_STOCK, EAST1_PRIORITIZED,
+                                            WEST2_STOCK, WEST2_PRIORITIZED)
+        admitted = {STOCK, PRIORITIZED, EC2_STOCK, EC2_PRIORITIZED, EAST1_STOCK, EAST1_PRIORITIZED,
+                    WEST2_STOCK, WEST2_PRIORITIZED}
         for raw in sorted(admitted):
             variants = {raw[:index] + bytes([byte]) + raw[index + 1:] for index in range(len(raw))
                         for byte in {raw[index] ^ 1, ord('x'), ord('\n')} if byte != raw[index]}
@@ -1139,8 +1146,8 @@ class AdmissionTests(unittest.TestCase):
                 self.assertEqual(result.events[3], source_shape_diagnostics(sources))
                 self.assertEqual((result.mirror_after, result.strict_after, result.updates, result.admission),
                                  (mirror, strict, [], None))
-        # us-east-1 was admitted once observed (image 20261129.29.1); another, unobserved region stays refused.
-        for variant in (EC2_STOCK.replace(b'us-east-2', b'us-west-2'), EC2_STOCK[:-1], EC2_STOCK.replace(b'ubuntu/\t', b'ubuntu\t', 1),
+        # us-east-1 and us-west-2 were admitted once observed (image 20261129.29.1); an unobserved region stays refused.
+        for variant in (EC2_STOCK.replace(b'us-east-2', b'eu-west-1'), EC2_STOCK[:-1], EC2_STOCK.replace(b'ubuntu/\t', b'ubuntu\t', 1),
                         EC2_PRIORITIZED.replace(b'priority:3', b'priority:4')):
             with self.subTest(variant=variant):
                 result = run_main_admitted(variant, None, DIRECT_SECURITY_SOURCE)
