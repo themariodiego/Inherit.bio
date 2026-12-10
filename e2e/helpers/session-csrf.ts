@@ -99,6 +99,21 @@ export async function resetCsrf(target: Page | BrowserContext): Promise<string> 
   return mint({ kind: "reset-session", sessionHash: await cookieHash(target, "inherit-reset") }, "auth.reset-password-submit");
 }
 
+/** Exactly the token shape `verifySessionCsrf` accepts: expiry, 32 random bytes in base64url, hex MAC. */
+const RENDERED_TOKEN = /(?<![0-9A-Za-z_-])\d{13}\.[A-Za-z0-9_-]{43}\.[0-9a-f]{64}(?![0-9A-Za-z_-])/g;
+
+/**
+ * `html` with every rendered one-time token replaced by a fixed placeholder.
+ * The shell embeds the session's tokens in each signed-in page, and their 43
+ * random base64url characters can spell anything two or three letters long
+ * (`.Cm-` in CI run 48501013099 matched a page-wide `\bcM\b`). Only a string of
+ * exactly that shape is replaced, so a word-level check of the page still
+ * reads everything the page says.
+ */
+export function withoutRenderedCsrfTokens(html: string): string {
+  return html.replace(RENDERED_TOKEN, "[one-time-token]");
+}
+
 /**
  * Signs the page's context out as the shell's scripted form does: an empty
  * POST from this origin with the session's one-time sign-out token. `base`

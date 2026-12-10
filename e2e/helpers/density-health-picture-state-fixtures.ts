@@ -24,7 +24,7 @@ import { densityCapturePlan, type DensityStateCase, type DENSITY_VIEWPORTS } fro
 import type { DensityRegister } from "../../scripts/density-current";
 import type { DensityStateFixture } from "./density-current-capture";
 import type { OwnedLinuxCapability } from "../../scripts/owned-linux-runtime";
-import { signOut } from "./session-csrf";
+import { signOut, withoutRenderedCsrfTokens } from "./session-csrf";
 
 type Facts = Record<string, Record<string, unknown>[]>;
 type Viewport = typeof DENSITY_VIEWPORTS[number];
@@ -540,7 +540,7 @@ async function originalPassGate(page: Page) {
   }
 
   // Acceptance 20: nothing on this page says how these two people are related.
-  expect(content).not.toMatch(/centimorgan|\bcM\b|kinship|shared DNA|related to/i);
+  expect(withoutRenderedCsrfTokens(content)).not.toMatch(/centimorgan|\bcM\b|kinship|shared DNA|related to/i);
 
   // Follow each real saved-source link: the own route and recipient route must
   // both show the captured call with source provenance, not just a valid href.
@@ -654,7 +654,7 @@ async function originalPassGate(page: Page) {
   }
 
   // Acceptance 20: nothing on this page says how these two people are related.
-  expect(content).not.toMatch(/centimorgan|\bcM\b|kinship|shared DNA|related to/i);
+  expect(withoutRenderedCsrfTokens(content)).not.toMatch(/centimorgan|\bcM\b|kinship|shared DNA|related to/i);
 
           }
           async function auditPartial(page: Page) {
