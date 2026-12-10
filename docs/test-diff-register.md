@@ -1,3 +1,31 @@
+## 2026-12-10 — CI: the us-west-2 regional mirror observed on the same runner image is admitted
+
+The hosted run on `8ea3271e` (CI run 48489651192) passed the admission step on the us-east-1 runners and held four jobs (`browser (2)`, `browser (4)`, `repository-checks`, `font-cache-diagnostic`) on a third region of image `ubuntu24/20261129.29.1`: `http://us-west-2.ec2.archive.ubuntu.com/ubuntu/` at priority 1, then the same HTTPS archive and security rows (152 bytes, SHA-256 `1d37d869…c51146`), with both sources paragraphs on the mirror list, a pairing already admitted.
+
+**Change.** `STATES` gains exactly that file, its one approved result and the same two paragraph-2 routes. Still nothing by pattern.
+
+**Changed assertions (old, new, why).**
+- `test_admitted_states_are_closed_data_changing_only_three_priority_tokens`: three states → four, with the new file pinned to the runner's reported length and SHA-256.
+- `test_every_one_byte_variant_of_an_admitted_mirror_is_refused`: the admitted set includes the two new files.
+- The unobserved-region variant: `us-west-2` (chosen this morning as unobserved) → `eu-west-1`. Why: us-west-2 was observed hours later.
+
+**Planted defect.** The us-west-2 state removed from `STATES`: the closed-list test fails; restored byte-identical.
+
+**Run.** 67 passed, 669 subtests.
+
+## 2026-12-10 — CI: the us-east-1 regional mirror observed on runner image 20261129.29.1 is admitted
+
+Hosted run 48486265674 (`c47401dd`, a documentation-only commit) held every job that runs the APT admission step: `ci_apt_mirror_priority.py` refused with `Unsupported stock mirror URI, priority or format`. Its refusal report showed image `ubuntu24/20261129.29.1` carrying the us-east-2 state's three rows with `http://us-east-1.ec2.archive.ubuntu.com/ubuntu/` at priority 1 (152 bytes, SHA-256 `a2bb2df2…c460cd`).
+
+**Change.** `STATES` gains exactly that file, with its one approved result (the same three priority tokens changed as for the other two states: HTTPS archive first, HTTPS security second, the plain HTTP regional mirror last) and the same two paragraph-2 routes admitted with the us-east-2 mirror. Nothing is admitted by pattern; any other sources shape is still refused and reported.
+
+**Changed assertions (old, new, why).**
+- `test_admitted_states_are_closed_data_changing_only_three_priority_tokens`: the closed list of states goes from two to three, and the new state's routes equal the us-east-2 one's; a new assertion pins the admitted file to the runner's reported length and SHA-256. Why: the state was observed.
+- `test_every_one_byte_variant_of_an_admitted_mirror_is_refused`: the admitted set includes the two new files, so every one-byte variant of them is refused too.
+- `test_main_refusal…` variant list: `EC2_STOCK.replace(b'us-east-2', b'us-east-1')` (refused while unobserved) → `EC2_STOCK.replace(b'us-east-2', b'us-west-2')`. Why: us-east-1 is now observed and admitted; an unobserved region must still be refused, which the new variant checks.
+
+**Run.** `python3 -m pytest scripts/test_ci_apt_mirror_priority.py`: 67 passed, 668 subtests.
+
 ## 2026-12-09 — D-149: embryo uploader draft consent withdrawal records explicit reason `upload-consent-withdrawn`
 
 One guarded migration, `20261209110000_embryo_withdrawal_draft_purge_reason.sql`, stacked on `20261209100000` (Release 5).
