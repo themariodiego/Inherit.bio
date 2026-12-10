@@ -39,6 +39,39 @@ Hosted run 48486265674 (`c47401dd`, a documentation-only commit) held every job 
 
 **Run.** `python3 -m pytest scripts/test_ci_apt_mirror_priority.py`: 67 passed, 668 subtests.
 
+## 2026-12-09 — D-149: embryo uploader draft consent withdrawal records explicit reason `upload-consent-withdrawn`
+
+One guarded migration, `20261209110000_embryo_withdrawal_draft_purge_reason.sql`, stacked on `20261209100000` (Release 5).
+
+**What changed.**
+- Adds postgres-only `private.queue_cancelled_draft_purge_v1(text,uuid,timestamptz,bigint,text)` (`f68b920c…`) accepting `'upload-consent-withdrawn'` for `co_parent` cohort drafts and `'invitation-refused'` for both draft kinds; `private.queue_refused_invitation_draft_v1` stays untouched (`54ab785f…`).
+- Patches six bodies in place under `pg_catalog` md5/ACL guards: `private.assert_refused_draft_v1` (`2a3140aa…` → `1eb859be…`, admitting `'upload-consent-withdrawn'` on `embryo.cohort-draft-30d` only), `public.claim_refused_invitation_draft_purge_v1` (`3df31cde…` → `726cdf9c…`), `public.fail_refused_invitation_draft_purge_v1` (`b3653630…` → `fc4686df…`), `public.run_due_embryo_retention_phases_v1` (`adb3bb0b…` → `b27f1d5d…`), `private.assert_evidence_attachment_current_v1` (`66a206a6…` → `ebd390d1…`), and `public.withdraw_embryo_uploader_consent_v1` (`ce28faa2…` → `8e4b3ccd…`).
+
+**Changed test.**
+- `supabase/tests/refused_cleanup_owner_authority.sql`: updates the exact `md5(p.prosrc)` body pins for `public.claim_refused_invitation_draft_purge_v1(text)` (`eb80f842…` → `729b5440…`) and `public.fail_refused_invitation_draft_purge_v1(uuid,text)` (`6ff72ac5…` → `23359429…`). No privilege, role, or negative assertion changed.
+
+**New tests.**
+- `supabase/tests/embryo_withdrawal_draft_purge_reason.sql` (pgTAP, 34 tests, rolled back).
+- `scripts/embryo-withdrawal-draft-purge-reason-migration.test.ts` (Vitest, 4 tests).
+
+## 2026-12-09 — D-150: account deletion retires segmented exports for disposal and disposal readers cover purged accounts and purged/transferred subjects
+
+One guarded migration, `20261209100000_account_deletion_retires_exports.sql`, stacked on PR #326 (`049c4b0`).
+
+**What changed.**
+- `public.generated_exports.requester_principal_id` becomes nullable and `generated_exports_origin_owner_shape` (`af0c4692…` → `6a705a5d…`) admits null `account_id`/`requester_principal_id` solely on terminal `status='purged'` segmented archive exports with null `completed_at`/`expires_at`.
+- `private.guard_segmented_export_publication_v1` (`9a1be2a2…` → `a7633af4…`) rejects inserting owner-null account exports, permits detaching `account_id`/`requester_principal_id` solely on the terminal transition to `status='purged'` when no attempt is `writing`/`bytes_complete` and segments exist, and locks detached rows against further mutation.
+- `public.purge_account_deletion_database_v1` (`c8416808…` → `d1396fde…`) locks account exports, stops `writing`/`bytes_complete` attempts via `public.export_archive_cleanup_v1('stop', ...)`, revokes downloads, scrubs nonce envelopes, retires segment-holding exports to detached `status='purged'`, and deletes only legacy or segment-less exports. `private.guard_export_archive_delete_v1` and `private.guard_account_archive_r2_allocation_v1` stay unchanged.
+- `private.account_archive_disposal_scope_v1` (postgres-only) replaces `private.account_archive_job_scope_v1` in `private.account_archive_test_cleanup_due_v1` (`ad84ea49…` → `8941e741…`) and `private.account_archive_test_disposal_due_v1` (`af2b75a5…` → `6a4fa683…`) so purged accounts and purged or transferred subject records remain discoverable for R2 disposal.
+- `src/lib/supabase/types.ts` updates `generated_exports.requester_principal_id` to `string | null`.
+
+**Changed test.**
+- `scripts/file-delete-live-exports-migration.test.ts` (one line added to the exhaustive `public.generated_exports` status-write inventory): allows the new terminal `public.generated_exports set status='purged',account_id=null,requester_principal_id=null,completed_at=null,expires_at=null` write from `20261209100000_account_deletion_retires_exports.sql`. No assertion weakened; still proves no migration makes a retired or purged copy live again.
+
+**New tests.**
+- `supabase/tests/account_deletion_retires_exports.sql` (pgTAP, 65 tests, rolled back).
+- `scripts/account-deletion-retires-exports-migration.test.ts` (Vitest, 4 tests).
+
 ## 2026-11-22 — D-166, the public appeal: the person's objection resolves to a reviewed-document record after its document's retention ends
 
 One guarded migration, `20261122200000_reviewed_document_person_appeal.sql`. It is not hosted and not applied to the shared local database: every run applied it inside a rolled-back transaction, on top of `20261122190000`, which the coordinator applied forward. No application code or wording changes. Test mode only: both Path B flows need the test jurisdiction. Work on top of `8c6b9878`, uncommitted.

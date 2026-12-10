@@ -112,11 +112,11 @@ export function PermissionGrantRow({
         >
           {action.kind === "grant" ? TURN_ON_BUTTON : TURN_OFF_BUTTON}
         </Button>
-      ) : (
+      ) : disabledReason ? (
         <p data-slot="permission-locked" className="caption max-w-xs">
           {disabledReason}
         </p>
-      )}
+      ) : null}
     </li>
   );
 }

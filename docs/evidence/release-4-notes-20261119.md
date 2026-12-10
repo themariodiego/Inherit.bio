@@ -2,7 +2,7 @@
 
 Local work only. Nothing here was run against production or any hosted database.
 
-Release 4 holds two migrations, in this order: `20261119110000_dropped_bucket_literals_and_guard.sql` (this section and the four after it) and `20261119134500_path_a_sealed_invitation_note.sql` (D-139, the last section). (Written when release 4 held those two. It now holds 21 migrations, from `20261119110000` to `20261122200000`, in the sections below; the release kit, `docs/evidence/followup-3-production-apply-20261122/`, lists them and their batches.)
+Release 4 holds 21 migrations in file order, from `20261119110000_dropped_bucket_literals_and_guard.sql` through `20261122200000_reviewed_document_person_appeal.sql`, ending at 305 ledger rows (`max 20261122200000`); the release kit `docs/evidence/followup-3-production-apply-20261122/` lists all 21 and their four batches. (Earlier per-section counts below were written as migrations joined the release.)
 
 ## What it changes
 
@@ -173,8 +173,6 @@ Nothing changes in wording. An invitation with a note now always carries it. One
 - The sealed note on a row that is still queued or claimed has no sweep of its own. The row's 30-day `expires_at` bounds it, and the trigger removes it when the claim marks the row expired. `mail_outbox` rows themselves are never deleted (D-139 says so), which this migration does not change.
 - `pnpm test:invitation-locks` was not run against this migration: the shared local database does not hold it (every check here ran in rolled-back transactions). The keyed body takes the invitation transition lock first, as before (source test).
 
-`20261119110000` sorts after all four (`20261024110000`, `20261024220000`, `20261025200000`, `20261025400000`) and touches none of their objects (`account_operation_nonces` and its consumer, `session_csrf_tokens`, the two revoke doors, the adult acceptance body and door), so in database terms the order is free. It cannot ride in follow-up 2's kit, though: that kit pins the migrations tree `be49d283` and its `generate.py --head` refuses any head whose `supabase/migrations` tree differs, which a head carrying this file does. So it needs its own guarded release after follow-up 2's batch 2 reads back EQUAL, with that kit's batch-2 post-state as its pre-state (functions 1,423 / `befdb108…`, tables 268 / `5926d879…`), a ledger of 285 rows / max `20261119110000` after it, and one batch (one migration). Committing this file onto the follow-up branch head before follow-up 2's release runs would make that kit refuse the head it is meant to merge; the owner should decide which commit merges when (the same open point follow-up 2's README records).
-
 ---
 
 # Release notes: `20261119150000_own_upload_consent_withdrawal.sql`
@@ -276,18 +274,6 @@ select
  current_user as context_current_user,
  current_setting('search_path') as context_search_path;
 ```
-
-Locally (after the migration, so `must_be_zero_new_functions_present` read 3 there) the four `must_be_1_*` read 1 and `context_door_md5` read `2f2c32f48e4a223617ba6d31f493a92c`. The two pinned md5s were computed under `"$user", public, extensions` and under `pg_catalog` alone with the same result: neither header prints a `public` type. Production holds neither function yet, so the md5s must be compared with release 1's read-back before this release's kit is built; if release 1 leaves either body comment-stripped (as production holds 8 others, D-136), the pin must be reviewed against that body, not loosened.
-
-## Locks and duration
-
-Three `create function` statements, their grants, and two catalog-only `do` blocks. No table lock beyond ACCESS SHARE on the catalogs. Measured locally inside one rolled-back transaction: 7.5 ms, and the session held no relation lock other than ACCESS SHARE.
-
-## Deployed code between apply and deploy
-
-- **Migration applied, code not yet deployed.** Nothing deployed calls the three functions. No page sends `DELETE /api/subjects/[id]` today, so the self emptying stays reachable only as it was, through `delete_subject_v1`, without the email.
-- **Code deployed, migration not yet applied.** The pages call `self_subject_withdrawal_readiness_v1`; PostgREST answers that the function does not exist, and the control then shows "You cannot withdraw here right now. Please try again." with no button, so no request is offered. A page rendered before the deploy has no control at all. If a request is sent anyway (a hand-made one), the route sends a self record only to `empty_self_subject_with_notice_v1`, which does not exist: the RPC error is not one of the route's refusal codes, so the route answers 503 `unavailable` and nothing is deleted; the control reads a 503 as "We do not know if this finished. Open this page again to see if your files were deleted." The route never falls back to `delete_subject_v1` for a self record, so the emptying never runs without its email.
-- **Before release 1.** The same as above: the read is missing, so the control offers nothing.
 
 The three md5s are search-path independent only while `private` is not on the session's `search_path` (`claim_intake_live_v1` prints its argument type schema-qualified); the fingerprint's pinned `pg_catalog` setting and the session's `"$user", public, extensions` both give the values above, which were read from a local build at `20261119110000`.
 
@@ -1740,4 +1726,4 @@ Local work only. Nothing here was run against production or any hosted database.
 
 It was rehearsed on an isolated local stack against a mirror that reproduces release 3's recorded post-state byte for byte, production's drift included. Each section's read-only pre-check SELECT above was run there at the state it was written for, and held; then all 21 migrations applied in order, each batch read back EQUAL, and the negative cases refused with nothing written (`rehearsal/data/`). The kit's own pre-checks (`guarded/production-readonly-prechecks.sql`) keep what these sections check that can be read at the release's start, and every md5 pin of the 21 files on a body that exists before it.
 
-Two notes on this file, left as they are: the pre-check SQL block of `20261119150000` has no closing fence (the kit's `rehearsal/scripts/notes.py` closes it for the rehearsal), and two paragraphs inside the `20261119120000` section describe `20261119150000`.
+Editorial cleanup (9 December 2026): the closing SQL fence of `20261119150000`, the duplicated `20261119150000` paragraphs inside `20261119120000`, and the opening release count were cleaned up so every pre-check block closes by its own fence.

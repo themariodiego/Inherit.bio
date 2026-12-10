@@ -5,11 +5,11 @@ set local search_path=public,extensions;
 select no_plan();
 select ok(p.prosecdef and p.proconfig=array['search_path=""']::text[] and md5(p.prosrc)=x.body_md5,
  x.signature||' retains its exact reviewed body behind an empty-search-path definer')
- from (values ('public.claim_refused_invitation_draft_purge_v1(text)','eb80f8424c3d83bbccdc90035cd24b34'),
+ from (values ('public.claim_refused_invitation_draft_purge_v1(text)','729b5440e11164780b36d48a2e49681c'),
  ('public.authorize_refused_invitation_storage_v1(uuid,text,bigint[])','7c6b39f23efbc248af08b157a9362dee'),
  ('public.complete_refused_invitation_storage_v1(uuid,text,bigint[])','3ad1c3f784d13336f8a95448cd13b99b'),
  ('public.finish_refused_invitation_draft_purge_v1(uuid,text)','b6bc8b84951f70ade7c6968e510a54e2'),
- ('public.fail_refused_invitation_draft_purge_v1(uuid,text)','6ff72ac54047851920c711af4676bb51'))x(signature,body_md5)
+ ('public.fail_refused_invitation_draft_purge_v1(uuid,text)','23359429f949bf42038e52cb059070fe'))x(signature,body_md5)
  join pg_proc p on p.oid=to_regprocedure(x.signature);
 select is(has_function_privilege(role,signature,'execute'),role='service_role',role||' exact native cleanup door '||signature)
  from unnest(array['anon','authenticated','inherit_upload_only','service_role'])role cross join

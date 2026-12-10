@@ -4016,7 +4016,7 @@ export type Database = {
           principal_graph_revision: number
           purpose: string
           requested_at: string
-          requester_principal_id: string
+          requester_principal_id: string | null
           status: string
           subject_partitions: Json
           target_id: string
@@ -4041,7 +4041,7 @@ export type Database = {
           principal_graph_revision: number
           purpose: string
           requested_at?: string
-          requester_principal_id: string
+          requester_principal_id: string | null
           status?: string
           subject_partitions?: Json
           target_id: string
@@ -4066,7 +4066,7 @@ export type Database = {
           principal_graph_revision?: number
           purpose?: string
           requested_at?: string
-          requester_principal_id?: string
+          requester_principal_id?: string | null
           status?: string
           subject_partitions?: Json
           target_id?: string
