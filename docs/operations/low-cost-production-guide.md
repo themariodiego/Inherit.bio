@@ -35,16 +35,19 @@ as users grow.
   - That removes the Vercel Pro requirement for cron frequency alone and cuts idle Supabase wakeups by **80–93%**.
 
 ### Lever 2 — Don't pay for idle Cloudflare Containers when WGS prep is idle
-- **Observed today:** `workers/prepared-worker/wrangler.json` wakes a `standard-1` Cloudflare Container (4 GB RAM, 0.5 vCPU) every 5 minutes (`8,640` cold boots/month) unconditionally (`workers/prepared-worker/src/index.mjs`).
-- **Cheapest fix:**
-  - Keep `own_preparation_config.enabled = false` and `CLOUDFLARE_DEPLOY_ENABLED` off until you have real WGS (>50 MB VCF) users. Standard consumer array files (23andMe, AncestryDNA, MyHeritage, FTDNA) already process synchronously inside Vercel without touching Cloudflare Containers!
-  - When you do turn on hosted WGS preparation, add a lightweight read-only work-pending RPC check in the Worker before calling `container.start()` so idle 5-minute crons cost \$0 instead of booting a 4 GB container.
+- **Observed today:** `workers/prepared-worker/wrangler.json` wakes a `standard-1` Cloudflare Container (4 GB RAM, 0.5 vCPU) every 5 minutes (`8,640` cold boots/month).
+- **Implemented + cheapest ops:**
+  - `workers/prepared-worker/src/index.mjs` now short-circuits inside `PreparationWorker.wake()` when `INHERIT_PREPARED_WGS_ENABLED !== "true"`, returning `"disabled"` without calling `startAndWaitForPorts` — guaranteeing **\$0 container boot cost** whenever hosted WGS preparation is disabled.
+  - Keep `own_preparation_config.enabled = false` and `INHERIT_PREPARED_WGS_ENABLED` unset/false until you have real WGS (>50 MB VCF) users. Standard consumer array files (23andMe, AncestryDNA, MyHeritage, FTDNA) already process synchronously inside Vercel without touching Cloudflare Containers.
+  - When you later turn on hosted WGS preparation, add a lightweight read-only work-pending RPC check before calling `startAndWaitForPorts` so idle 5-minute crons remain \$0.
 
 ### Lever 3 — Solve the `user_variants` Postgres scaling cliff + offer Promethease-style ephemeral raw files
 - **Observed today:** Live production (`zuvloczwgrayonqabnss`) has `83` `genome_files` and `10,331,906` rows in `public.user_variants` (~124,480 rows per array file). Postgres stores ~100–200 bytes per row including B-tree indexes, meaning **1,000 array uploads ≈ 15–25 GB of Postgres storage** (~$150+/mo on Supabase compute/disk).
-- **Same file compressed in Cloudflare R2:** A gzipped prepared binary artifact for a 600k-SNP array is **~1.5 MB** in R2 (`$0.015/GB/mo` = **\$0.02/month for 1,000 users**, with **\$0 egress**).
-- **Path already half-built in this repo:** `workers/prepared-artifacts/` and `src/lib/genome/prepared-source/` already implement R2-backed prepared artifacts with byte-range reads. Extending prepared-artifact reads to replace bulk `user_variants` rows for consumer arrays cuts per-user database cost by **~100x** and speeds up report loading.
-- **Quality + Liability bonus (Promethease April 2025 pattern):** Offer an optional user toggle *"Delete my original raw DNA file after my reports are built"* — users keep their reports and can still export/delete everything, while you store zero raw DNA blobs long-term (cutting both storage bills and breach liability).
+- **Same file compressed in Cloudflare R2:** A gzipped prepared binary artifact for a 600k-SNP array is **~1.5–4 MB** in R2 (`$0.015/GB/mo` = **\$0.02–\$0.06/month for 1,000 users**, with **\$0 egress**).
+- **Building blocks now landed in this repo:**
+  - `src/lib/genome/prepared-source/array-events.ts`: streams all four consumer array formats (`array_23andme`, `array_ancestry`, `array_myheritage`, `array_ftdna`) directly into `PreparedEvent` blocks for compressed R2 canonical materialization (including GRCh37 → GRCh38 liftover of both called variants and explicit no-calls).
+  - `src/lib/genome/prepared-source/canonical-region-reader.ts`: bounded `[chrom:start-end]` byte-range reader over R2 `CanonicalMaterializationReceipt` containers (pruning non-overlapping coordinate pages/blocks, capping span at `1,000,000` bp and rows at `500` to match `POST /api/browse/region`, and enforcing fail-closed authority re-checks before and after every R2 read).
+  - `src/lib/genome/prepared-source/original-retention.ts`: already implements Promethease-style raw DNA file retirement (`claim_own_original_retirement_v1` → Storage `DELETE` → `finish_own_original_retirement_v1`) once a file is published on R2 `prepared-object-v1` (pair with explicit user consent/terms alignment under `/terms` §4 before enabling).
 
 ---
 

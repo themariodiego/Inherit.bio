@@ -18,8 +18,9 @@ const SINGLETON = "preparation-worker";
 const KEEPALIVE_MS = 20_000;
 
 export class PreparationWorker extends DurableObject {
-  /** Idempotent per wake: a running container is left alone. */
+  /** Idempotent per wake: a running container is left alone, and a disabled worker skips booting one. */
   async wake() {
+    if (String(this.env.INHERIT_PREPARED_WGS_ENABLED ?? "") !== "true") return "disabled";
     const container = this.ctx.container;
     if (container.running) return "running";
     const env = Object.fromEntries(CONTAINER_ENV.map(name => [name, String(this.env[name] ?? "")]));

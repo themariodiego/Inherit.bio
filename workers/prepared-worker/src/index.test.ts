@@ -46,6 +46,14 @@ function host(running: boolean, monitor: () => Promise<void> = () => Promise.res
 }
 
 describe("PreparationWorker.wake", () => {
+  it("skips booting a container when INHERIT_PREPARED_WGS_ENABLED is not true", async () => {
+    const { object, start, container, env } = host(false);
+    env.INHERIT_PREPARED_WGS_ENABLED = "false";
+    await expect(object.wake()).resolves.toBe("disabled");
+    expect(start).not.toHaveBeenCalled();
+    expect(container.monitor).not.toHaveBeenCalled();
+  });
+
   it("leaves a running container alone", async () => {
     const { object, start, container } = host(true);
     await expect(object.wake()).resolves.toBe("running");

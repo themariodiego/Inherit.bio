@@ -155,7 +155,7 @@ export async function* canonicalizePreparedEvents(
           if (event.type === "variant") { position.variant = structuredClone(event.record); position.line = event.line; }
           const noCall = event.type === "observed" && original.genotype === "--";
           const toMap = core(original);
-          if (noCall) toMap.genotype = `${original.ref}/${original.ref}`;
+          if (noCall) toMap.genotype = original.ref ? `${original.ref}/${original.ref}` : "A/A";
           const mapped = lift ? liftSingleBaseVariant(toMap, lift) : core(original);
           if (!mapped) {
             // Helper checks allele support before point mapping; preserve that order.
