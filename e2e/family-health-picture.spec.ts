@@ -25,7 +25,7 @@ import {
 } from "./helpers";
 import { CARRIER_FIXTURE_POSITIONS, type FixtureGenotype } from "./fixtures/carrier-pair-positions";
 import { buildCarrierPairVcf, verify, type FixtureCheck } from "./fixtures/carrier-pair-fixture";
-import { accountCsrf, signOut } from "./helpers/session-csrf";
+import { accountCsrf, signOut, withoutRenderedCsrfTokens } from "./helpers/session-csrf";
 
 /** Ten Health Picture journeys through actual canonical upload, selected report
  * generation, invitation acceptance and freshly signed directional permissions.
@@ -575,7 +575,7 @@ test("/family/health-picture complete: both columns, both layers, every permitte
   }
 
   // Acceptance 20: nothing on this page says how these two people are related.
-  expect(content).not.toMatch(/centimorgan|\bcM\b|kinship|shared DNA|related to/i);
+  expect(withoutRenderedCsrfTokens(content)).not.toMatch(/centimorgan|\bcM\b|kinship|shared DNA|related to/i);
 
   // Follow each real saved-source link: the own route and recipient route must
   // both show the captured call with source provenance, not just a valid href.

@@ -1,3 +1,16 @@
+## 2026-12-10 — Browser: whole-page kinship checks no longer read the page's random one-time tokens
+
+`main`'s run on the merge of PR 326 (`f14b7899`, CI run 48501013099) failed `browser (1)` at `e2e/family-health-picture.spec.ts:578` (Acceptance 20: nothing on the page says how two people are related). The page said nothing of the kind: the case-insensitive `\bcM\b` matched `.Cm-` inside the one-time token the signed-in shell rendered for `api.embryo-acknowledge` (`1796933574709.Cm-G4qV…`). Since G8.5 (`92c10c58`) every signed-in page embeds its session's tokens, and their 43 random base64url characters can spell any two- or three-letter word, so any check of `page.content()` for a short word fails at random. 127 other cases in the shard passed; all other jobs passed.
+
+**Change.** `e2e/helpers/session-csrf.ts` gains `withoutRenderedCsrfTokens(html)`: it replaces every string of exactly the shape `verifySessionCsrf` accepts (13 digits, `.`, 43 base64url characters, `.`, 64 lower-case hex; not glued to another base64url character) with `[one-time-token]`. The three checks that test the whole page HTML against the kinship pattern apply it first: `e2e/family-health-picture.spec.ts:578` and `e2e/helpers/density-health-picture-state-fixtures.ts:543` and `:657`. The pattern is unchanged, and so is everything else the checks read. The four checks of the same pattern that read the page's main text (`portrait.spec.ts`, `portrait-reviewed-carrier.spec.ts`, `density-portrait-state-fixtures.ts` twice) never see tokens and are unchanged.
+
+**Changed assertions (old, new, why).**
+- The three checks above: `expect(content).not.toMatch(/centimorgan|\bcM\b|kinship|shared DNA|related to/i)` → `expect(withoutRenderedCsrfTokens(content)).not.toMatch(…same pattern…)`. Why: a random token is not something the page says; only that exact shape is removed.
+
+**Proof on the failing page.** The HTML of the failing run, taken from the job's log: 32 tokens; the old check matches it (fails), the new check does not (passes), with 32 placeholders. Planted on that page, each is still caught after the helper: `Shared 1,700 cM with B`, `Your kinship with B`, ` cM` directly after a token, `<p>cM</p>` directly before one. A token glued to a word character is left as it is.
+
+**Run.** `tsc --noEmit` and `eslint` on the three files: clean. `gate:browser-discovery` and `gate:secrets`: pass. `gate:names` refuses locally with `NAME_DENYLIST_FILE is unset`, the same as on the unchanged tree (CI sets it). The browser shards run in CI on the pull request.
+
 ## 2026-12-10 — CI: the us-west-2 regional mirror observed on the same runner image is admitted
 
 The hosted run on `8ea3271e` (CI run 48489651192) passed the admission step on the us-east-1 runners and held four jobs (`browser (2)`, `browser (4)`, `repository-checks`, `font-cache-diagnostic`) on a third region of image `ubuntu24/20261129.29.1`: `http://us-west-2.ec2.archive.ubuntu.com/ubuntu/` at priority 1, then the same HTTPS archive and security rows (152 bytes, SHA-256 `1d37d869…c51146`), with both sources paragraphs on the mirror list, a pairing already admitted.
