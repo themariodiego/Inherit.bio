@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "workers/requester-statement-archive/worker-configuration.d.ts",
+    "apps/local/node_modules/**",
+    "apps/local/dist/**",
+    "apps/local/src-tauri/**",
   ]),
   // Figure contract (brief X4): every numeric or genotypic value on a result
   // surface renders through Figure / RelativeFigure / ClaimBlock. Scope is

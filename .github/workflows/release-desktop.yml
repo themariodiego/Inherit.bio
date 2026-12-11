@@ -1,0 +1,92 @@
+name: Release Desktop & Static Site
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Optional release tag name (defaults to v0.1.0-preview)
+        required: false
+        default: v0.1.0-preview
+
+permissions:
+  contents: write
+
+jobs:
+  build-static-site:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install local app dependencies
+        working-directory: apps/local
+        run: pnpm install --frozen-lockfile --config.strict-dep-builds=false
+      - name: Build static web bundle
+        working-directory: apps/local
+        run: pnpm run build
+      - name: Package static bundle for zero-server hosting
+        run: tar -czf inherit-local-static-site.tar.gz -C apps/local/dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inherit-local-static-site
+          path: inherit-local-static-site.tar.gz
+
+  release-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: "--target aarch64-apple-darwin"
+          - platform: macos-latest
+            args: "--target x86_64-apple-darwin"
+          - platform: windows-latest
+            args: ""
+          - platform: ubuntu-24.04
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - name: Install Linux Tauri system libraries
+        if: matrix.platform == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Install local app dependencies
+        working-directory: apps/local
+        run: pnpm install --frozen-lockfile --config.strict-dep-builds=false
+      - name: Build Tauri v2 desktop installers
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional Apple Developer notarization secrets (omit for $0 unsigned builds).
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: apps/local
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}
+          releaseName: "Inherit.bio Desktop ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}"
+          releaseBody: |
+            Local-first open-source DNA explorer (GNU AGPL-3.0).
+            All parsing, GRCh37-to-GRCh38 liftover, reports, PRS, ancestry, and haplogroups run 100% locally on your device.
+            Educational software only — not a medical device and not medical advice.
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
