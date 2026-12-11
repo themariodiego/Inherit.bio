@@ -65,3 +65,9 @@ scripts/ancestry-resolution/naming-rule-rows.jsonl
 scripts/ancestry-resolution/hgdp-tgp-freqs.json
 scripts/ancestry-resolution/hgdp-tgp-populations.json
 scripts/ancestry-resolution/__pycache__/
+
+# local-first standalone static & Tauri desktop app
+/apps/local/node_modules/
+/apps/local/dist/
+/apps/local/public/ref/
+/apps/local/src-tauri/target/
