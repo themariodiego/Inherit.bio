@@ -7,6 +7,11 @@ const REPO_ROOT = path.resolve(__dirname, "../..");
 export default defineConfig({
   base: "./",
   plugins: [react()],
+  css: {
+    postcss: {
+      plugins: [],
+    },
+  },
   resolve: {
     alias: {
       "@engine": path.resolve(REPO_ROOT, "src/lib/local-engine"),

@@ -68,17 +68,31 @@ jobs:
       - name: Install local app dependencies
         working-directory: apps/local
         run: pnpm install --frozen-lockfile --config.strict-dep-builds=false
+      - name: Configure optional Apple signing environment
+        if: matrix.platform == 'macos-latest'
+        shell: bash
+        env:
+          OPT_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          OPT_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          OPT_APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          OPT_APPLE_ID: ${{ secrets.APPLE_ID }}
+          OPT_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          OPT_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$OPT_APPLE_CERTIFICATE" ]; then
+            {
+              echo "APPLE_CERTIFICATE=$OPT_APPLE_CERTIFICATE"
+              echo "APPLE_CERTIFICATE_PASSWORD=$OPT_APPLE_CERTIFICATE_PASSWORD"
+              echo "APPLE_SIGNING_IDENTITY=$OPT_APPLE_SIGNING_IDENTITY"
+              echo "APPLE_ID=$OPT_APPLE_ID"
+              echo "APPLE_PASSWORD=$OPT_APPLE_PASSWORD"
+              echo "APPLE_TEAM_ID=$OPT_APPLE_TEAM_ID"
+            } >> "$GITHUB_ENV"
+          fi
       - name: Build Tauri v2 desktop installers
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Optional Apple Developer notarization secrets (omit for $0 unsigned builds).
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           projectPath: apps/local
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}
