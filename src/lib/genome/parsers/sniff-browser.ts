@@ -7,7 +7,7 @@
 // the magic bytes before the first chunk of any transport is sent, and a
 // `%PDF-` answer blocks the upload with the exact `pdf_not_data` sentence.
 
-import { narrow, sniffHeadV2, type SniffResult, type SniffV2Result } from "./sniff";
+import { narrow, sniffHeadV2, type SniffResult, type SniffV2Result } from "./sniff-head";
 
 export async function sniffFileV2(bytes: Uint8Array): Promise<SniffV2Result> {
   const compressed =
