@@ -36,7 +36,47 @@ jobs:
           name: inherit-local-static-site
           path: inherit-local-static-site.tar.gz
 
+  create-draft-release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Ensure single draft GitHub Release exists before parallel desktop uploads
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}
+        run: |
+          EXISTING=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq "[.[] | select(.tag_name == \"${TAG_NAME}\")] | length")
+          if [ "$EXISTING" -eq 0 ]; then
+            gh release create "$TAG_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --draft \
+              --title "Inherit.bio ${TAG_NAME}" \
+              --notes "$(cat <<'EOF'
+          **Inherit.bio** — Local-first open-source DNA explorer (GNU AGPL-3.0).
+
+          All parsing (including BGZF multi-member WGS `.vcf.gz` and consumer `.txt`/`.csv` exports), GRCh37-to-GRCh38 liftover, 162 trait/wellness/PGx/carrier reports, polygenic risk scores, ancestry, haplogroups, and optional local Ollama / BYOK AI summaries run **100% locally on your own device**. No DNA file is ever uploaded to a server.
+
+          > **Educational software only** — not a medical device, not diagnostic, and not medical advice.
+
+          ### Which installer should I download?
+          - **macOS (Apple Silicon M1/M2/M3/M4):** `Inherit.bio_*_aarch64.dmg`
+          - **macOS (Intel):** `Inherit.bio_*_x64.dmg`
+          - **Windows (64-bit):** `Inherit.bio_*_x64-setup.exe` or `Inherit.bio_*_x64_en-US.msi`
+          - **Linux:** `.AppImage`, `.deb`, or `.rpm`
+          - **No install needed:** Run the exact same local-first app directly in your browser at https://inherit.bio
+
+          ### First-launch note (unsigned open-source build)
+          - **macOS:** After dragging `Inherit.bio.app` into `/Applications`, if macOS shows a security warning, open Terminal and run once:
+            ```sh
+            xattr -cr /Applications/Inherit.bio.app && open /Applications/Inherit.bio.app
+            ```
+          - **Windows:** If SmartScreen appears, click **More info** -> **Run anyway**.
+          EOF
+          )"
+          fi
+
   release-desktop:
+    needs: [create-draft-release]
     strategy:
       fail-fast: false
       matrix:
@@ -96,11 +136,7 @@ jobs:
         with:
           projectPath: apps/local
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}
-          releaseName: "Inherit.bio Desktop ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}"
-          releaseBody: |
-            Local-first open-source DNA explorer (GNU AGPL-3.0).
-            All parsing, GRCh37-to-GRCh38 liftover, reports, PRS, ancestry, and haplogroups run 100% locally on your device.
-            Educational software only — not a medical device and not medical advice.
+          releaseName: "Inherit.bio ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}"
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}

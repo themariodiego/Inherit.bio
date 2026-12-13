@@ -151,7 +151,6 @@ export function App() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".txt,.csv,.tsv,.vcf,.gz"
         style={{ display: "none" }}
         onChange={(e) => {
           const f = e.target.files?.[0];
