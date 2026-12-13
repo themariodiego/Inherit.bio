@@ -1,6 +1,6 @@
 [package]
 name = "inherit-local"
-version = "0.1.0"
+version = "0.1.1"
 description = "Inherit.bio local-first open-source DNA explorer"
 authors = ["Inherit.bio contributors"]
 license = "AGPL-3.0-only"
