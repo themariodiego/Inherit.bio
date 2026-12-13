@@ -10,7 +10,13 @@ function chromLabel(c: number): string {
   return String(c);
 }
 
-export function VariantsView({ variants }: { variants: VariantRecord[] }) {
+export function VariantsView({
+  variants,
+  totalVariants,
+}: {
+  variants: VariantRecord[];
+  totalVariants?: number;
+}) {
   const [query, setQuery] = useState("");
   const [chromFilter, setChromFilter] = useState("all");
   const [page, setPage] = useState(0);
@@ -43,9 +49,16 @@ export function VariantsView({ variants }: { variants: VariantRecord[] }) {
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const slice = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+  const isCapped = totalVariants !== undefined && totalVariants > variants.length;
 
   return (
     <div>
+      {isCapped && (
+        <div className="notice" style={{ marginTop: 0, marginBottom: 14 }}>
+          Indexed {variants.length.toLocaleString()} variants (including all report, polygenic score, ancestry, haplogroup, and Neanderthal markers) out of{" "}
+          <strong>{totalVariants.toLocaleString()}</strong> parsed variants to keep local browser memory fast.
+        </div>
+      )}
       <div className="controls">
         <input
           className="input"
