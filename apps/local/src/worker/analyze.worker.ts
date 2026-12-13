@@ -10,7 +10,8 @@ import {
 export type WorkerRequest = {
   type: "analyze";
   fileName: string;
-  buffer: ArrayBuffer;
+  file?: Blob;
+  buffer?: ArrayBuffer;
   chainUrl: string;
 };
 
@@ -36,10 +37,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   if (payload.type !== "analyze") return;
   try {
     const chainBytes = await loadChainBytes(payload.chainUrl);
+    const source = payload.file ?? (payload.buffer ? new Uint8Array(payload.buffer) : undefined);
     const bundle = await analyzeLocalGenome(
       {
         fileName: payload.fileName,
-        bytes: new Uint8Array(payload.buffer),
+        source,
         chainBytes,
       },
       (progress) => {

@@ -54,7 +54,7 @@ export function App() {
     };
   }, []);
 
-  function runAnalysis(fileName: string, buffer: ArrayBuffer) {
+  function runAnalysis(fileName: string, file: Blob) {
     setError(null);
     setProgress({ stage: "sniffing", message: "Starting local Web Worker..." });
     workerRef.current?.terminate();
@@ -91,13 +91,12 @@ export function App() {
     };
 
     const chainUrl = new URL("./ref/GRCh37_to_GRCh38.chain.gz", window.location.href).href;
-    const req: WorkerRequest = { type: "analyze", fileName, buffer, chainUrl };
-    worker.postMessage(req, [buffer]);
+    const req: WorkerRequest = { type: "analyze", fileName, file, chainUrl };
+    worker.postMessage(req);
   }
 
-  async function handleFile(file: File) {
-    const buffer = await file.arrayBuffer();
-    runAnalysis(file.name, buffer);
+  function handleFile(file: File) {
+    runAnalysis(file.name, file);
   }
 
   async function loadDemoGenome() {
@@ -107,8 +106,8 @@ export function App() {
       const sampleUrl = new URL("./ref/synthetic_23andme.txt", window.location.href).href;
       const res = await fetch(sampleUrl);
       if (!res.ok) throw new Error(`Could not load demo sample (${res.status}).`);
-      const buffer = await res.arrayBuffer();
-      runAnalysis("synthetic_23andme.txt", buffer);
+      const blob = await res.blob();
+      runAnalysis("synthetic_23andme.txt", blob);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load demo genome.");
       setProgress(null);
@@ -152,11 +151,11 @@ export function App() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".txt,.csv,.vcf,.gz"
+        accept=".txt,.csv,.tsv,.vcf,.gz"
         style={{ display: "none" }}
         onChange={(e) => {
           const f = e.target.files?.[0];
-          if (f) void handleFile(f);
+          if (f) handleFile(f);
           e.target.value = "";
         }}
       />
@@ -166,7 +165,7 @@ export function App() {
           <section className="card">
             <h1 className="hero-title">Explore your DNA privately, completely on your own device.</h1>
             <p className="muted" style={{ margin: 0 }}>
-              Drop a raw file from 23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA, or a single-sample VCF/VCF.gz. Parsing, GRCh37-to-GRCh38 liftover, all 162 reports, polygenic scores, ancestry, and haplogroups run locally inside your browser or desktop app. No account, no database, and no DNA ever leaves your computer.
+              Drop a raw file from 23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA, or a single-sample VCF/gVCF (.vcf, .vcf.gz, or BGZF WGS .vcf.gz). Parsing, GRCh37-to-GRCh38 liftover, all 162 reports, polygenic scores, ancestry, and haplogroups run locally inside your browser or desktop app. No account, no database, and no DNA ever leaves your computer.
             </p>
 
             <div
@@ -186,7 +185,7 @@ export function App() {
                 e.preventDefault();
                 setDragging(false);
                 const f = e.dataTransfer.files?.[0];
-                if (f) void handleFile(f);
+                if (f) handleFile(f);
               }}
             >
               <FileUp size={28} style={{ color: "var(--accent)", marginBottom: 8 }} />
@@ -194,7 +193,7 @@ export function App() {
                 {progress ? progress.message : "Drop your raw DNA file here, or click to choose"}
               </div>
               <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                Supports .txt, .csv, .vcf, and .vcf.gz · Verify zero network uploads in DevTools
+                Supports .txt, .csv, .tsv, .vcf, and gzip/BGZF .vcf.gz · Verify zero network uploads in DevTools
               </div>
             </div>
 
@@ -233,11 +232,12 @@ export function App() {
                 </a>
               </div>
               <p className="muted" style={{ fontSize: 12, marginBottom: 0, marginTop: 10 }}>
-                Linux AppImage and full source build instructions are also published on{" "}
+                Linux AppImage and source build instructions are also on{" "}
                 <a href={RELEASES_URL} target="_blank" rel="noreferrer">
                   GitHub Releases
                 </a>
-                .
+                . Unsigned macOS builds: run{" "}
+                <span className="mono">xattr -cr /Applications/Inherit.bio.app</span> once after installing.
               </p>
             </section>
 
@@ -387,7 +387,9 @@ export function App() {
           )}
 
           {tab === "ancestry" && <AncestryView bundle={bundle} />}
-          {tab === "variants" && <VariantsView variants={bundle.variants} />}
+          {tab === "variants" && (
+            <VariantsView variants={bundle.variants} totalVariants={bundle.file.liftedVariants} />
+          )}
           {tab === "ai" && <LocalAiView bundle={bundle} />}
 
           <div className="notice" style={{ marginTop: 22 }}>

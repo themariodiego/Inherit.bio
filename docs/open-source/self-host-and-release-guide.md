@@ -54,7 +54,7 @@ GitHub Actions creates a **draft** GitHub Release with every installer attached.
 
 ### Code-signing options
 
-- **$0/year (unsigned):** Works out of the box with zero secrets configured. On macOS, users right-click the app and choose **Open** (or allow it in Privacy & Security) on first launch; on Windows, users click **More info -> Run anyway** on SmartScreen.
+- **$0/year (unsigned):** Works out of the box with zero secrets configured. On macOS, after dragging `Inherit.bio.app` into `/Applications`, run `xattr -cr /Applications/Inherit.bio.app && open /Applications/Inherit.bio.app` once to clear the browser quarantine flag; on Windows, click **More info -> Run anyway** on SmartScreen.
 - **Free open-source Windows signing:** After flipping the repository public under GNU AGPL-3.0, you can apply for free open-source Windows code signing and wire the signing step into `release-desktop.yml`.
 - **Signed macOS builds ($99/year):** Add `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, and `APPLE_TEAM_ID` to GitHub repository secrets; `release-desktop.yml` passes them automatically to Tauri notarization.
 
